@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>球球大作战</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- 开始界面 -->
+        <div id="start-screen" class="screen">
+            <h1>球球大作战</h1>
+            <div id="player-info">
+                <img id="player-avatar" src="" alt="头像">
+                <span id="player-name">加载中...</span>
+            </div>
+            <button id="start-btn">开始游戏</button>
+            <div id="game-rules">
+                <h3>游戏规则</h3>
+                <ul>
+                    <li>大球吃小球，躲避比自己大的球</li>
+                    <li>吃掉能量球可以变大</li>
+                    <li>吃掉所有敌球即可通关</li>
+                    <li>被比自己大的球吃掉则游戏结束</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 游戏界面 -->
+        <div id="game-screen" class="screen hidden">
+            <div id="game-info">
+                <div id="level-info">关卡: <span id="current-level">1</span></div>
+                <div id="score-info">分数: <span id="current-score">0</span></div>
+                <div id="size-info">大小: <span id="player-size">1</span></div>
+                <button id="pause-btn">暂停</button>
+            </div>
+            <div id="canvas-container">
+                <canvas id="game-canvas"></canvas>
+            </div>
+        </div>
+
+        <!-- 暂停界面 -->
+        <div id="pause-screen" class="screen hidden">
+            <h2>游戏暂停</h2>
+            <button id="resume-btn">继续游戏</button>
+            <button id="restart-btn">重新开始</button>
+            <button id="menu-btn">返回主菜单</button>
+        </div>
+
+        <!-- 游戏结束界面 -->
+        <div id="gameover-screen" class="screen hidden">
+            <h2>游戏结束</h2>
+            <div id="final-stats">
+                <p>到达关卡: <span id="final-level">1</span></p>
+                <p>最终分数: <span id="final-score">0</span></p>
+            </div>
+            <button id="retry-btn">重新开始</button>
+            <button id="back-menu-btn">返回主菜单</button>
+        </div>
+
+        <!-- 过关界面 -->
+        <div id="levelup-screen" class="screen hidden">
+            <h2>恭喜通关!</h2>
+            <div id="level-stats">
+                <p>关卡 <span id="completed-level">1</span> 完成</p>
+                <p>获得分数: <span id="level-score">0</span></p>
+            </div>
+            <button id="next-level-btn">进入下一关</button>
+        </div>
+    </div>
+
+    <script src="js/game.js"></script>
+</body>
+</html>
