@@ -54,6 +54,14 @@ body {
     display: none;
 }
 
+#game-screen {
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
 h1, h2, h3 {
     margin-bottom: 20px;
     text-align: center;
@@ -184,8 +192,6 @@ button:active {
 
 #game-canvas {
     display: block;
-    width: 100%;
-    height: 100%;
 }
 
 #final-stats, #level-stats {

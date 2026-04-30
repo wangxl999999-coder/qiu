@@ -212,7 +212,12 @@ class BallGame {
     
     setupCanvas() {
         const container = this.canvasContainer;
-        const size = Math.min(container.clientWidth, container.clientHeight);
+        let size = Math.min(container.clientWidth, container.clientHeight);
+        
+        // 如果容器尺寸为0（可能是隐藏状态），使用默认尺寸
+        if (size <= 0) {
+            size = Math.min(window.innerWidth, window.innerHeight, 600);
+        }
         
         this.canvas.width = size;
         this.canvas.height = size;
@@ -613,10 +618,15 @@ class BallGame {
             const dist = Math.sqrt(dx * dx + dy * dy);
             
             if (dist < this.player.radius + energy.radius) {
-                // 吃掉能量球
+                // 吃掉能量球 - 增加大小，基于面积增加而不是半径
+                const currentArea = Math.PI * this.player.targetRadius * this.player.targetRadius;
+                const energyArea = Math.PI * energy.radius * energy.radius;
+                const newArea = currentArea + energyArea * 0.5;
+                const newRadius = Math.sqrt(newArea / Math.PI);
+                
                 this.player.targetRadius = Math.min(
                     this.gameConfig.maxRadius,
-                    this.player.targetRadius + energy.value * 0.1
+                    Math.max(this.player.targetRadius + 1, newRadius)
                 );
                 this.score += energy.value;
                 this.levelScore += energy.value;
@@ -635,10 +645,15 @@ class BallGame {
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 
                 if (dist < enemy.radius + energy.radius) {
-                    // 敌人吃掉能量球
+                    // 敌人吃掉能量球 - 基于面积增加
+                    const currentArea = Math.PI * enemy.targetRadius * enemy.targetRadius;
+                    const energyArea = Math.PI * energy.radius * energy.radius;
+                    const newArea = currentArea + energyArea * 0.5;
+                    const newRadius = Math.sqrt(newArea / Math.PI);
+                    
                     enemy.targetRadius = Math.min(
                         this.gameConfig.maxRadius,
-                        enemy.targetRadius + energy.value * 0.1
+                        Math.max(enemy.targetRadius + 1, newRadius)
                     );
                     this.energyBalls.splice(i, 1);
                 }
@@ -653,24 +668,38 @@ class BallGame {
             const dist = Math.sqrt(dx * dx + dy * dy);
             
             if (dist < this.player.radius + enemy.radius) {
-                // 碰撞发生
-                if (this.player.radius > enemy.radius * 1.1) {
-                    // 玩家比敌人大，吃掉敌人
-                    const sizeGain = enemy.radius * 0.3;
+                // 碰撞发生 - 检查中心点距离
+                const centerDist = dist;
+                const playerCanEat = this.player.radius > enemy.radius;
+                const enemyCanEat = enemy.radius > this.player.radius;
+                
+                // 检查较小的球的中心是否在较大的球内
+                // 这是更准确的"吃掉"判定
+                const smallerRadius = Math.min(this.player.radius, enemy.radius);
+                const largerRadius = Math.max(this.player.radius, enemy.radius);
+                const canEat = centerDist < largerRadius - smallerRadius * 0.3;
+                
+                if (playerCanEat && canEat) {
+                    // 玩家比敌人大，吃掉敌人 - 基于面积增加
+                    const playerArea = Math.PI * this.player.targetRadius * this.player.targetRadius;
+                    const enemyArea = Math.PI * enemy.radius * enemy.radius;
+                    const newArea = playerArea + enemyArea * 0.5;
+                    const newRadius = Math.sqrt(newArea / Math.PI);
+                    
                     this.player.targetRadius = Math.min(
                         this.gameConfig.maxRadius,
-                        this.player.targetRadius + sizeGain
+                        Math.max(this.player.targetRadius + 2, newRadius)
                     );
-                    this.score += Math.floor(enemy.radius * 2);
-                    this.levelScore += Math.floor(enemy.radius * 2);
+                    this.score += Math.floor(enemy.radius * 5);
+                    this.levelScore += Math.floor(enemy.radius * 5);
                     this.enemies.splice(i, 1);
                     this.updateGameInfo();
                     this.playEatEnemySound();
-                } else if (enemy.radius > this.player.radius * 1.1) {
+                } else if (enemyCanEat && canEat) {
                     // 敌人比玩家大，玩家被吃掉，游戏结束
                     this.gameOver();
                 } else {
-                    // 大小相近，互相弹开
+                    // 大小相近或没有完全包含，互相弹开
                     const overlap = (this.player.radius + enemy.radius - dist) / 2;
                     const angle = Math.atan2(dy, dx);
                     
@@ -703,25 +732,43 @@ class BallGame {
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 
                 if (dist < enemy1.radius + enemy2.radius) {
-                    if (enemy1.radius > enemy2.radius * 1.1) {
-                        // enemy1 吃掉 enemy2
+                    const enemy1CanEat = enemy1.radius > enemy2.radius;
+                    const enemy2CanEat = enemy2.radius > enemy1.radius;
+                    
+                    // 检查较小的球的中心是否在较大的球内
+                    const smallerRadius = Math.min(enemy1.radius, enemy2.radius);
+                    const largerRadius = Math.max(enemy1.radius, enemy2.radius);
+                    const canEat = dist < largerRadius - smallerRadius * 0.3;
+                    
+                    if (enemy1CanEat && canEat) {
+                        // enemy1 吃掉 enemy2 - 基于面积增加
+                        const enemy1Area = Math.PI * enemy1.targetRadius * enemy1.targetRadius;
+                        const enemy2Area = Math.PI * enemy2.radius * enemy2.radius;
+                        const newArea = enemy1Area + enemy2Area * 0.5;
+                        const newRadius = Math.sqrt(newArea / Math.PI);
+                        
                         enemy1.targetRadius = Math.min(
                             this.gameConfig.maxRadius,
-                            enemy1.targetRadius + enemy2.radius * 0.3
+                            Math.max(enemy1.targetRadius + 2, newRadius)
                         );
                         this.enemies.splice(j, 1);
                         j--;
-                    } else if (enemy2.radius > enemy1.radius * 1.1) {
-                        // enemy2 吃掉 enemy1
+                    } else if (enemy2CanEat && canEat) {
+                        // enemy2 吃掉 enemy1 - 基于面积增加
+                        const enemy2Area = Math.PI * enemy2.targetRadius * enemy2.targetRadius;
+                        const enemy1Area = Math.PI * enemy1.radius * enemy1.radius;
+                        const newArea = enemy2Area + enemy1Area * 0.5;
+                        const newRadius = Math.sqrt(newArea / Math.PI);
+                        
                         enemy2.targetRadius = Math.min(
                             this.gameConfig.maxRadius,
-                            enemy2.targetRadius + enemy1.radius * 0.3
+                            Math.max(enemy2.targetRadius + 2, newRadius)
                         );
                         this.enemies.splice(i, 1);
                         i--;
                         break;
                     } else {
-                        // 大小相近，互相弹开
+                        // 大小相近或没有完全包含，互相弹开
                         const overlap = (enemy1.radius + enemy2.radius - dist) / 2;
                         const angle = Math.atan2(dy, dx);
                         
