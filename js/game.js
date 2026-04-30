@@ -72,7 +72,7 @@ class BallGame {
             configs.push({
                 level: i,
                 enemyCount: Math.min(5 + Math.floor(i * 0.8), 20),
-                energyCount: Math.min(20 + i * 2, 60),
+                energyCount: Math.min(40 + i * 3, 100),
                 enemyBaseSize: Math.min(1 + i * 0.05, 1.8),
                 enemySpeedMultiplier: Math.min(1 + i * 0.03, 2),
                 aiAggression: Math.min(0.5 + i * 0.03, 0.9)
@@ -222,8 +222,12 @@ class BallGame {
         this.canvas.width = size;
         this.canvas.height = size;
         
-        // 游戏世界边界（圆形）
-        this.worldRadius = size / 2 - 10;
+        // 游戏世界边界（正方形）
+        this.worldPadding = 10;
+        this.worldMinX = this.worldPadding;
+        this.worldMaxX = this.canvas.width - this.worldPadding;
+        this.worldMinY = this.worldPadding;
+        this.worldMaxY = this.canvas.height - this.worldPadding;
         this.worldCenterX = this.canvas.width / 2;
         this.worldCenterY = this.canvas.height / 2;
     }
@@ -389,11 +393,11 @@ class BallGame {
     createEnemy(config) {
         // 确保敌人位置不与玩家重叠
         let x, y, distance;
+        const margin = 50;
         do {
-            const angle = Math.random() * Math.PI * 2;
-            const dist = Math.random() * (this.worldRadius - 50);
-            x = this.worldCenterX + Math.cos(angle) * dist;
-            y = this.worldCenterY + Math.sin(angle) * dist;
+            // 正方形区域内随机位置
+            x = this.worldMinX + margin + Math.random() * (this.worldMaxX - this.worldMinX - margin * 2);
+            y = this.worldMinY + margin + Math.random() * (this.worldMaxY - this.worldMinY - margin * 2);
             distance = Math.sqrt(Math.pow(x - this.worldCenterX, 2) + Math.pow(y - this.worldCenterY, 2));
         } while (distance < this.gameConfig.baseRadius * 3);
         
@@ -421,12 +425,12 @@ class BallGame {
         // 确保能量球不与其他物体重叠
         let x, y, valid;
         let attempts = 0;
+        const margin = 20;
         do {
             valid = true;
-            const angle = Math.random() * Math.PI * 2;
-            const dist = Math.random() * (this.worldRadius - 20);
-            x = this.worldCenterX + Math.cos(angle) * dist;
-            y = this.worldCenterY + Math.sin(angle) * dist;
+            // 正方形区域内随机位置
+            x = this.worldMinX + margin + Math.random() * (this.worldMaxX - this.worldMinX - margin * 2);
+            y = this.worldMinY + margin + Math.random() * (this.worldMaxY - this.worldMinY - margin * 2);
             
             // 检查是否与玩家重叠
             if (this.player) {
@@ -481,17 +485,27 @@ class BallGame {
             this.player.y += this.player.vy;
         }
         
-        // 边界检查（圆形边界）
-        const distFromCenter = Math.sqrt(
-            Math.pow(this.player.x - this.worldCenterX, 2) + 
-            Math.pow(this.player.y - this.worldCenterY, 2)
-        );
+        // 边界检查（正方形边界）
+        const minX = this.worldMinX + this.player.radius;
+        const maxX = this.worldMaxX - this.player.radius;
+        const minY = this.worldMinY + this.player.radius;
+        const maxY = this.worldMaxY - this.player.radius;
         
-        const maxDist = this.worldRadius - this.player.radius;
-        if (distFromCenter > maxDist) {
-            const angle = Math.atan2(this.player.y - this.worldCenterY, this.player.x - this.worldCenterX);
-            this.player.x = this.worldCenterX + Math.cos(angle) * maxDist;
-            this.player.y = this.worldCenterY + Math.sin(angle) * maxDist;
+        if (this.player.x < minX) {
+            this.player.x = minX;
+            this.player.vx = 0;
+        }
+        if (this.player.x > maxX) {
+            this.player.x = maxX;
+            this.player.vx = 0;
+        }
+        if (this.player.y < minY) {
+            this.player.y = minY;
+            this.player.vy = 0;
+        }
+        if (this.player.y > maxY) {
+            this.player.y = maxY;
+            this.player.vy = 0;
         }
         
         // 平滑大小变化
@@ -513,19 +527,27 @@ class BallGame {
             enemy.x += enemy.vx;
             enemy.y += enemy.vy;
             
-            // 边界检查（圆形边界）
-            const distFromCenter = Math.sqrt(
-                Math.pow(enemy.x - this.worldCenterX, 2) + 
-                Math.pow(enemy.y - this.worldCenterY, 2)
-            );
+            // 边界检查（正方形边界）
+            const minX = this.worldMinX + enemy.radius;
+            const maxX = this.worldMaxX - enemy.radius;
+            const minY = this.worldMinY + enemy.radius;
+            const maxY = this.worldMaxY - enemy.radius;
             
-            const maxDist = this.worldRadius - enemy.radius;
-            if (distFromCenter > maxDist) {
-                const angle = Math.atan2(enemy.y - this.worldCenterY, enemy.x - this.worldCenterX);
-                enemy.x = this.worldCenterX + Math.cos(angle) * maxDist;
-                enemy.y = this.worldCenterY + Math.sin(angle) * maxDist;
-                enemy.vx *= -0.8;
-                enemy.vy *= -0.8;
+            if (enemy.x < minX) {
+                enemy.x = minX;
+                enemy.vx = Math.abs(enemy.vx) * 0.8;
+            }
+            if (enemy.x > maxX) {
+                enemy.x = maxX;
+                enemy.vx = -Math.abs(enemy.vx) * 0.8;
+            }
+            if (enemy.y < minY) {
+                enemy.y = minY;
+                enemy.vy = Math.abs(enemy.vy) * 0.8;
+            }
+            if (enemy.y > maxY) {
+                enemy.y = maxY;
+                enemy.vy = -Math.abs(enemy.vy) * 0.8;
             }
             
             // 平滑大小变化
@@ -789,9 +811,28 @@ class BallGame {
             }
         }
         
-        // 检查关卡完成
-        if (this.enemies.length === 0 && this.gameState === 'playing') {
-            this.levelComplete();
+        // 检查关卡完成：当所有能量球被吃掉后，最大的球获胜
+        if (this.energyBalls.length === 0 && this.gameState === 'playing') {
+            // 找出最大的球
+            let largestBall = this.player;
+            let largestRadius = this.player.radius;
+            let isPlayerLargest = true;
+            
+            this.enemies.forEach(enemy => {
+                if (enemy.radius > largestRadius) {
+                    largestRadius = enemy.radius;
+                    largestBall = enemy;
+                    isPlayerLargest = false;
+                }
+            });
+            
+            if (isPlayerLargest) {
+                // 玩家是最大的，通关成功
+                this.levelComplete();
+            } else {
+                // 玩家不是最大的，通关失败
+                this.gameOver();
+            }
         }
     }
     
@@ -805,30 +846,35 @@ class BallGame {
         // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         
-        // 绘制圆形背景
+        // 绘制正方形背景
+        const worldWidth = this.worldMaxX - this.worldMinX;
+        const worldHeight = this.worldMaxY - this.worldMinY;
+        
         this.ctx.fillStyle = '#e8f4f8';
-        this.ctx.beginPath();
-        this.ctx.arc(this.worldCenterX, this.worldCenterY, this.worldRadius, 0, Math.PI * 2);
-        this.ctx.fill();
+        this.ctx.fillRect(this.worldMinX, this.worldMinY, worldWidth, worldHeight);
         
         // 绘制边界
         this.ctx.strokeStyle = '#45B7D1';
         this.ctx.lineWidth = 5;
-        this.ctx.beginPath();
-        this.ctx.arc(this.worldCenterX, this.worldCenterY, this.worldRadius, 0, Math.PI * 2);
-        this.ctx.stroke();
+        this.ctx.strokeRect(this.worldMinX, this.worldMinY, worldWidth, worldHeight);
         
         // 绘制网格装饰
         this.ctx.strokeStyle = 'rgba(69, 183, 209, 0.2)';
         this.ctx.lineWidth = 1;
-        for (let i = 0; i < 8; i++) {
-            const angle = (Math.PI * 2 / 8) * i;
+        // 绘制水平线
+        const gridLines = 8;
+        const cellWidth = worldWidth / gridLines;
+        const cellHeight = worldHeight / gridLines;
+        for (let i = 1; i < gridLines; i++) {
+            // 水平线
             this.ctx.beginPath();
-            this.ctx.moveTo(this.worldCenterX, this.worldCenterY);
-            this.ctx.lineTo(
-                this.worldCenterX + Math.cos(angle) * this.worldRadius,
-                this.worldCenterY + Math.sin(angle) * this.worldRadius
-            );
+            this.ctx.moveTo(this.worldMinX, this.worldMinY + cellHeight * i);
+            this.ctx.lineTo(this.worldMaxX, this.worldMinY + cellHeight * i);
+            this.ctx.stroke();
+            // 垂直线
+            this.ctx.beginPath();
+            this.ctx.moveTo(this.worldMinX + cellWidth * i, this.worldMinY);
+            this.ctx.lineTo(this.worldMinX + cellWidth * i, this.worldMaxY);
             this.ctx.stroke();
         }
         
